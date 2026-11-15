@@ -1137,5 +1137,9 @@ Pelajari metode Eisen-Matrix dan cara menyelaraskan keputusan dengan OKR tahunan
             'status' => 'pending',
             'expires_at' => Carbon::now()->addDays(7),
         ]);
+
+        // 10. Production-Ready Enterprise Curriculum Templates for 1 Company (NDS):
+        // Core Values, Employee Onboarding, Divisi IT, Divisi FAT, Divisi Operasional
+        $this->call(CompanyTemplateCurriculumSeeder::class);
     }
 }

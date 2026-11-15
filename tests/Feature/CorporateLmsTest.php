@@ -388,3 +388,32 @@ test('employee course player loads modules and employee can submit multiple choi
     expect($isCompletedInDb)->toBeTrue();
 });
 
+test('company curriculum templates are seeded properly with core values, onboarding, and 3 divisions (IT, FAT, Ops)', function () {
+    $expectedSlugs = [
+        'budaya-organisasi-dan-nilai-inti-perusahaan',
+        'program-onboarding-orientasi-karyawan-baru',
+        'it-engineering-standards-security-devops',
+        'fat-operational-standards-finance-tax',
+        'operational-excellence-sop-quality-control',
+    ];
+
+    foreach ($expectedSlugs as $slug) {
+        $course = Course::with('modules.lessons')->where('slug', $slug)->first();
+        expect($course)->not->toBeNull("Course with slug {$slug} should exist");
+        expect($course->modules->count())->toBeGreaterThanOrEqual(2);
+
+        foreach ($course->modules as $mod) {
+            $preTest = $mod->lessons->firstWhere('content_type', 'pre_test');
+            $postTest = $mod->lessons->firstWhere('content_type', 'post_test');
+            $regularLessons = $mod->lessons->whereNotIn('content_type', ['pre_test', 'post_test']);
+
+            expect($preTest)->not->toBeNull("Module {$mod->title} should have a pre-test");
+            expect($postTest)->not->toBeNull("Module {$mod->title} should have a post-test");
+            expect($regularLessons->count())->toBeGreaterThanOrEqual(2);
+
+            expect(count($preTest->quiz_questions))->toBeGreaterThanOrEqual(1);
+            expect(count($postTest->quiz_questions))->toBeGreaterThanOrEqual(1);
+        }
+    }
+});
+
