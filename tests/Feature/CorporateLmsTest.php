@@ -503,4 +503,30 @@ test('cloudflare insights: users without MFA are tracked and auditable by admin'
     );
 });
 
+test('favicon assets and og image exist with valid dimensions and meta tags', function () {
+    // 1. Verify favicon files exist
+    expect(file_exists(public_path('favicon.ico')))->toBeTrue();
+    expect(file_exists(public_path('favicon.svg')))->toBeTrue();
+    expect(file_exists(public_path('apple-touch-icon.png')))->toBeTrue();
+    expect(file_exists(public_path('favicon-32x32.png')))->toBeTrue();
+    expect(file_exists(public_path('favicon-16x16.png')))->toBeTrue();
+
+    // 2. Verify OG image exists and has standard 1200x630 dimensions
+    $ogImagePath = public_path('images/og-image.png');
+    expect(file_exists($ogImagePath))->toBeTrue();
+    $size = getimagesize($ogImagePath);
+    expect($size[0])->toBe(1200);
+    expect($size[1])->toBe(630);
+
+    // 3. Verify root HTML output contains OG tags and favicon links
+    $response = $this->get('/');
+    $response->assertOk();
+    $response->assertSee('images/og-image.png');
+    $response->assertSee('og:title', false);
+    $response->assertSee('og:image', false);
+    $response->assertSee('twitter:card', false);
+    $response->assertSee('favicon.svg');
+    $response->assertSee('apple-touch-icon.png');
+});
+
 
