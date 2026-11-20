@@ -13,6 +13,8 @@ use App\Http\Controllers\Employee\CourseCatalogController;
 use App\Http\Controllers\Employee\CoursePlayerController;
 use App\Http\Controllers\Employee\SummaryController;
 use App\Http\Controllers\LeaderboardController;
+use App\Http\Controllers\Security\AiLabyrinthController;
+use App\Http\Controllers\Security\SecurityTxtController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -21,6 +23,18 @@ Route::get('/', function () {
     }
     return inertia('Welcome');
 })->name('home');
+
+// --------------------------------------------------------------------------
+// Cloudflare & Security Posture Endpoints
+// --------------------------------------------------------------------------
+// 1. AI Labyrinth: Trap and slow down aggressive bots/scrapers
+Route::get('/labyrinth/{token?}', [AiLabyrinthController::class, 'trap'])->name('security.labyrinth');
+
+// 2. RFC 9116 security.txt & Vulnerability Disclosure Program
+Route::get('/.well-known/security.txt', [SecurityTxtController::class, 'show'])->name('security.txt.wellknown');
+Route::get('/security.txt', [SecurityTxtController::class, 'show'])->name('security.txt');
+Route::get('/security-policy', [SecurityTxtController::class, 'policy'])->name('security.policy');
+Route::get('/security-acknowledgments', [SecurityTxtController::class, 'acknowledgments'])->name('security.acknowledgments');
 
 Route::middleware(['auth', 'verified'])->group(function () {
     // Universal Dashboard (routes dynamically to Admin Dashboard or Employee Summary)

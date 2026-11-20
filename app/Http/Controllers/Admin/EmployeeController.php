@@ -34,6 +34,19 @@ class EmployeeController extends Controller
             $query->where('company_id', $request->company_id);
         }
 
+        if ($request->has('mfa_status') && $request->mfa_status) {
+            if ($request->mfa_status === 'enabled') {
+                $query->withTwoFactor();
+            } elseif ($request->mfa_status === 'disabled') {
+                $query->withoutTwoFactor();
+            }
+        }
+
+        $totalEmployeeCount = User::where('role', 'employee')->count();
+        $mfaEnabledCount = User::where('role', 'employee')->withTwoFactor()->count();
+        $mfaDisabledCount = $totalEmployeeCount - $mfaEnabledCount;
+        $mfaPercentage = $totalEmployeeCount > 0 ? round(($mfaEnabledCount / $totalEmployeeCount) * 100) : 0;
+
         $employees = $query->latest()->get();
         $companies = Company::where('is_active', true)->get();
         $classGroups = ClassGroup::where('is_active', true)->get();
@@ -44,9 +57,16 @@ class EmployeeController extends Controller
             'companies' => $companies,
             'classGroups' => $classGroups,
             'courses' => $courses,
+            'mfaStats' => [
+                'total' => $totalEmployeeCount,
+                'enabled' => $mfaEnabledCount,
+                'disabled' => $mfaDisabledCount,
+                'percentage' => $mfaPercentage,
+            ],
             'filters' => [
                 'search' => $request->search ?? '',
                 'company_id' => $request->company_id ?? '',
+                'mfa_status' => $request->mfa_status ?? '',
             ],
         ]);
     }

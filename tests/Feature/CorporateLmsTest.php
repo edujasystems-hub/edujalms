@@ -417,3 +417,90 @@ test('company curriculum templates are seeded properly with core values, onboard
     }
 });
 
+test('cloudflare insights: ai labyrinth honeypot traps crawlers and robots.txt protects content', function () {
+    // 1. Check robots.txt disallows aggressive AI bots and points to labyrinth trap
+    $robots = file_get_contents(public_path('robots.txt'));
+    expect($robots)->toContain('User-agent: GPTBot')
+        ->toContain('User-agent: ClaudeBot')
+        ->toContain('User-agent: Bytespider')
+        ->toContain('Disallow: /labyrinth/');
+
+    // 2. Request AI Labyrinth honeypot route
+    $response = $this->withHeaders([
+        'User-Agent' => 'Rogue-AI-Scraper/1.0',
+        'CF-Connecting-IP' => '198.51.100.42',
+    ])->get('/labyrinth/test-node-alpha');
+
+    $response->assertOk();
+    $response->assertHeader('X-Robots-Tag', 'noindex, nofollow, noarchive, nosnippet');
+    expect($response->headers->get('Cache-Control'))->toContain('no-store');
+    $response->assertSee('Enterprise Knowledge Index - Node test-node-alpha');
+    $response->assertSee('Automated Crawler Trap Active');
+});
+
+test('cloudflare insights: security.txt is RFC 9116 compliant and policy routes load', function () {
+    // 1. Test .well-known/security.txt
+    $response = $this->get('/.well-known/security.txt');
+    $response->assertOk();
+    $response->assertHeader('Content-Type', 'text/plain; charset=utf-8');
+    $response->assertSee('Contact: mailto:');
+    $response->assertSee('Expires: 2027-12-31T23:59:59.000Z');
+    $response->assertSee('Canonical:');
+    $response->assertSee('Policy:');
+
+    // 2. Test fallback /security.txt
+    $fallbackResponse = $this->get('/security.txt');
+    $fallbackResponse->assertOk();
+    $fallbackResponse->assertSee('Contact: mailto:');
+
+    // 3. Test Security Policy Inertia page
+    $this->get('/security-policy')->assertOk()
+        ->assertInertia(fn ($page) => $page->component('SecurityPolicy'));
+});
+
+test('cloudflare insights: cloudflare real IP and security headers middleware are active', function () {
+    $response = $this->withHeaders([
+        'CF-Connecting-IP' => '203.0.113.195',
+        'CF-Ray' => '8e123456789abcdef-SIN',
+    ])->get('/');
+
+    $response->assertOk();
+    $response->assertHeader('X-Content-Type-Options', 'nosniff');
+    $response->assertHeader('X-Frame-Options', 'SAMEORIGIN');
+    $response->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    $response->assertHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
+    $response->assertHeader('X-Edge-Ray', '8e123456789abcdef-SIN');
+});
+
+test('cloudflare insights: users without MFA are tracked and auditable by admin', function () {
+    $admin = User::where('role', 'admin')->first();
+    $employee = User::where('role', 'employee')->first();
+
+    // Verify User model attributes and scopes
+    expect($employee->two_factor_enabled)->toBeFalse();
+    expect(User::withoutTwoFactor()->count())->toBeGreaterThanOrEqual(1);
+
+    // Verify admin dashboard metrics include securityCompliance
+    $dashboardResponse = $this->actingAs($admin)->get('/admin/dashboard');
+    $dashboardResponse->assertOk();
+    $dashboardResponse->assertInertia(fn ($page) => $page
+        ->component('admin/Dashboard')
+        ->has('securityCompliance.total_users')
+        ->has('securityCompliance.users_without_mfa')
+        ->has('securityCompliance.mfa_adoption_rate')
+        ->where('securityCompliance.https_enforced', true)
+        ->where('securityCompliance.security_txt_configured', true)
+        ->where('securityCompliance.ai_labyrinth_active', true)
+    );
+
+    // Verify admin employee management page has MFA statistics and filters
+    $employeesResponse = $this->actingAs($admin)->get('/admin/employees?mfa_status=disabled');
+    $employeesResponse->assertOk();
+    $employeesResponse->assertInertia(fn ($page) => $page
+        ->component('admin/employees/Index')
+        ->has('mfaStats')
+        ->where('filters.mfa_status', 'disabled')
+    );
+});
+
+

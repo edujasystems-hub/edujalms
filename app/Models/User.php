@@ -41,6 +41,29 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
         'remember_token',
     ];
 
+    protected $appends = [
+        'two_factor_enabled',
+    ];
+
+    public function getTwoFactorEnabledAttribute(): bool
+    {
+        return $this->hasEnabledTwoFactorAuthentication();
+    }
+
+    public function scopeWithTwoFactor($query)
+    {
+        return $query->whereNotNull('two_factor_secret')
+            ->whereNotNull('two_factor_confirmed_at');
+    }
+
+    public function scopeWithoutTwoFactor($query)
+    {
+        return $query->where(function ($q) {
+            $q->whereNull('two_factor_secret')
+                ->orWhereNull('two_factor_confirmed_at');
+        });
+    }
+
     protected function casts(): array
     {
         return [

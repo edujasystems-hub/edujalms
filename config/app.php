@@ -54,6 +54,10 @@ return [
 
     'url' => env('APP_URL', 'http://localhost'),
 
+    'force_https' => (bool) env('FORCE_HTTPS', false),
+
+    'security_email' => env('SECURITY_EMAIL', 'security@edujalms.com'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Timezone

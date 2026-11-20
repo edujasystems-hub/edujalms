@@ -214,7 +214,14 @@
     </main>
 
     <!-- Footer -->
-    <footer class="border-t border-border/80 py-6 text-center text-xs text-muted-foreground">
-        © 2026 Eduja Corporate LMS. Ditenagai oleh Laravel 13, Inertia.js & Svelte 5.
+    <footer class="border-t border-border/80 py-6 text-center text-xs text-muted-foreground space-y-1.5">
+        <div>© 2026 Eduja Corporate LMS. Ditenagai oleh Laravel 13, Inertia.js & Svelte 5.</div>
+        <div class="flex items-center justify-center gap-3 text-[11px]">
+            <Link href="/security-policy" class="hover:text-foreground underline">Kebijakan Keamanan (VDP)</Link>
+            <span>&bull;</span>
+            <a href="/.well-known/security.txt" class="hover:text-foreground underline">RFC 9116 security.txt</a>
+            <span>&bull;</span>
+            <Link href="/security-acknowledgments" class="hover:text-foreground underline">Hall of Fame</Link>
+        </div>
     </footer>
 </div>

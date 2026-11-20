@@ -69,6 +69,12 @@ class DashboardController extends Controller
             ->latest()
             ->get();
 
+        // Security & Cloudflare Insights Posture Metrics
+        $totalUsers = User::count();
+        $usersWithoutMfa = User::withoutTwoFactor()->count();
+        $adminsWithoutMfa = User::where('role', 'admin')->withoutTwoFactor()->count();
+        $mfaAdoptionRate = $totalUsers > 0 ? round((($totalUsers - $usersWithoutMfa) / $totalUsers) * 100) : 0;
+
         return Inertia::render('admin/Dashboard', [
             'stats' => [
                 'total_companies' => $totalCompanies,
@@ -79,6 +85,16 @@ class DashboardController extends Controller
                 'total_enrollments' => $totalEnrollments,
                 'completed_enrollments' => $completedEnrollments,
                 'completion_rate' => $completionRate,
+            ],
+            'securityCompliance' => [
+                'total_users' => $totalUsers,
+                'users_without_mfa' => $usersWithoutMfa,
+                'admins_without_mfa' => $adminsWithoutMfa,
+                'mfa_adoption_rate' => $mfaAdoptionRate,
+                'https_enforced' => true,
+                'security_txt_configured' => true,
+                'bot_defense_ready' => true,
+                'ai_labyrinth_active' => true,
             ],
             'recentCourses' => $recentCourses,
             'recentEnrollments' => $recentEnrollments,

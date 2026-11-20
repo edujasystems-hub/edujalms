@@ -26,6 +26,7 @@
     import BookOpen from '@lucide/svelte/icons/book-open';
     import Award from '@lucide/svelte/icons/award';
     import ShieldCheck from '@lucide/svelte/icons/shield-check';
+    import ShieldAlert from '@lucide/svelte/icons/shield-alert';
     import X from '@lucide/svelte/icons/x';
 
     let {
@@ -33,22 +34,26 @@
         companies = [],
         classGroups = [],
         courses = [],
-        filters = { search: '', company_id: '' },
+        mfaStats = { total: 0, enabled: 0, disabled: 0, percentage: 0 },
+        filters = { search: '', company_id: '', mfa_status: '' },
     }: {
         employees: any[];
         companies: any[];
         classGroups: any[];
         courses: any[];
-        filters: { search: string; company_id: string };
+        mfaStats?: { total: number; enabled: number; disabled: number; percentage: number };
+        filters: { search: string; company_id: string; mfa_status?: string };
     } = $props();
 
     let search = $state(filters.search);
     let companyId = $state(filters.company_id);
+    let mfaStatus = $state(filters.mfa_status || '');
 
     function applyFilter() {
         router.get('/admin/employees', {
             search: search || undefined,
             company_id: companyId || undefined,
+            mfa_status: mfaStatus || undefined,
         }, { preserveState: true, replace: true });
     }
 
@@ -192,6 +197,32 @@
         </Link>
     </div>
 
+    <!-- Security & MFA Audit Posture (Cloudflare Compliance) -->
+    {#if mfaStats && mfaStats.disabled > 0}
+        <div class="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/25 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+            <div class="flex items-start sm:items-center gap-3">
+                <div class="size-8 rounded-xl bg-amber-500/20 text-amber-700 dark:text-amber-400 flex items-center justify-center shrink-0">
+                    <ShieldAlert class="size-4.5" />
+                </div>
+                <div>
+                    <h3 class="font-bold text-amber-900 dark:text-amber-200">
+                        Audit Keamanan: {mfaStats.disabled} dari {mfaStats.total} Karyawan Belum Mengaktifkan MFA
+                    </h3>
+                    <p class="text-[11px] text-muted-foreground mt-0.5">
+                        Tingkat adopsi 2FA baru mencapai {mfaStats.percentage}%. Akun tanpa Multi-Factor Authentication rentan terhadap pembajakan akun dan kebocoran kredensial.
+                    </p>
+                </div>
+            </div>
+            <button
+                type="button"
+                onclick={() => { mfaStatus = 'disabled'; applyFilter(); }}
+                class="px-3.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-semibold text-xs shrink-0 transition-colors shadow-2xs"
+            >
+                Tampilkan Karyawan Tanpa MFA
+            </button>
+        </div>
+    {/if}
+
     <!-- Filters -->
     <div class="p-3 rounded-2xl border border-border bg-card shadow-xs flex flex-wrap gap-3 items-center">
         <div class="relative flex-1 min-w-[220px]">
@@ -216,6 +247,16 @@
             {/each}
         </select>
 
+        <select
+            bind:value={mfaStatus}
+            onchange={applyFilter}
+            class="py-2 pl-3 pr-8 rounded-xl text-xs bg-muted/40 border border-border text-foreground"
+        >
+            <option value="">Semua Status MFA</option>
+            <option value="enabled">MFA Aktif ({mfaStats?.enabled ?? 0})</option>
+            <option value="disabled">Tanpa MFA ({mfaStats?.disabled ?? 0})</option>
+        </select>
+
         <button
             type="button"
             onclick={applyFilter}
@@ -235,6 +276,7 @@
                         <th class="p-3">Perusahaan & Divisi</th>
                         <th class="p-3">Group Track Terdaftar</th>
                         <th class="p-3">Kelas Langsung</th>
+                        <th class="p-3">Keamanan / MFA</th>
                         <th class="p-3 pr-4 text-right">Kelola Akses</th>
                     </tr>
                 </thead>
@@ -290,6 +332,20 @@
                                 <span class="text-muted-foreground text-[11px]"> kelas</span>
                             </td>
 
+                            <td class="p-3">
+                                {#if emp.two_factor_enabled}
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">
+                                        <ShieldCheck class="size-3" />
+                                        <span>MFA Aktif</span>
+                                    </span>
+                                {:else}
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800">
+                                        <ShieldAlert class="size-3" />
+                                        <span>Tanpa MFA</span>
+                                    </span>
+                                {/if}
+                            </td>
+
                             <td class="p-3 pr-4 text-right">
                                 <button
                                     type="button"
@@ -304,7 +360,7 @@
                     {/each}
                     {#if employees.length === 0}
                         <tr>
-                            <td colspan="5" class="p-8 text-center text-muted-foreground">
+                            <td colspan="6" class="p-8 text-center text-muted-foreground">
                                 Tidak ada data karyawan yang cocok.
                             </td>
                         </tr>

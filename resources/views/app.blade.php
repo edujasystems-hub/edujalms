@@ -20,6 +20,8 @@
         </x-inertia::head>
     </head>
     <body class="font-sans antialiased">
+        <!-- Invisible Honeypot Trap for Rogue Scrapers & AI Crawlers (Cloudflare AI Labyrinth Integration) -->
+        <a href="/labyrinth" rel="nofollow noindex" class="sr-only opacity-0 pointer-events-none fixed -top-[9999px] -left-[9999px]" aria-hidden="true" tabindex="-1">AI Corporate Knowledge Index</a>
         <x-inertia::app />
     </body>
 </html>

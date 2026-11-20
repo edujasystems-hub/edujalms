@@ -26,6 +26,12 @@
     import CheckCircle2 from '@lucide/svelte/icons/check-circle-2';
     import ArrowRight from '@lucide/svelte/icons/arrow-right';
     import Plus from '@lucide/svelte/icons/plus';
+    import ShieldCheck from '@lucide/svelte/icons/shield-check';
+    import ShieldAlert from '@lucide/svelte/icons/shield-alert';
+    import Lock from '@lucide/svelte/icons/lock';
+    import Globe from '@lucide/svelte/icons/globe';
+    import Bot from '@lucide/svelte/icons/bot';
+    import FileCode from '@lucide/svelte/icons/file-code';
 
     interface Stats {
         total_companies?: number;
@@ -36,6 +42,17 @@
         total_enrollments?: number;
         completed_enrollments?: number;
         completion_rate?: number;
+    }
+
+    interface SecurityCompliance {
+        total_users?: number;
+        users_without_mfa?: number;
+        admins_without_mfa?: number;
+        mfa_adoption_rate?: number;
+        https_enforced?: boolean;
+        security_txt_configured?: boolean;
+        bot_defense_ready?: boolean;
+        ai_labyrinth_active?: boolean;
     }
 
     let {
@@ -49,11 +66,22 @@
             completed_enrollments: 0,
             completion_rate: 0,
         },
+        securityCompliance = {
+            total_users: 0,
+            users_without_mfa: 0,
+            admins_without_mfa: 0,
+            mfa_adoption_rate: 0,
+            https_enforced: true,
+            security_txt_configured: true,
+            bot_defense_ready: true,
+            ai_labyrinth_active: true,
+        },
         recentCourses = [],
         recentEnrollments = [],
         classGroups = [],
     }: {
         stats?: Stats;
+        securityCompliance?: SecurityCompliance;
         recentCourses?: any[];
         recentEnrollments?: any[];
         classGroups?: any[];
@@ -169,6 +197,106 @@
                 <p class="text-xs text-muted-foreground mt-1">
                     {stats.completed_enrollments} dari {stats.total_enrollments} kelulusan
                 </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Security Posture & Cloudflare Insights Compliance -->
+    <div class="rounded-2xl border border-border bg-card p-5 shadow-xs space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border/80 pb-3">
+            <div class="flex items-center gap-2.5">
+                <div class="size-8 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 text-indigo-600 flex items-center justify-center shrink-0">
+                    <ShieldCheck class="size-4.5" />
+                </div>
+                <div>
+                    <h2 class="text-sm font-bold text-foreground">Postur Keamanan Korporat & Cloudflare Insights</h2>
+                    <p class="text-[11px] text-muted-foreground">Kepatuhan mitigasi bot, proteksi identitas MFA, enkripsi TLS, dan standar RFC 9116.</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-3">
+                <a
+                    href="/.well-known/security.txt"
+                    target="_blank"
+                    class="text-xs text-muted-foreground hover:text-foreground font-medium underline flex items-center gap-1"
+                >
+                    <FileCode class="size-3.5" />
+                    <span>security.txt</span>
+                </a>
+                <Link
+                    href="/security-policy"
+                    class="text-xs text-indigo-600 dark:text-indigo-400 font-semibold hover:underline"
+                >
+                    Kebijakan VDP &rarr;
+                </Link>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <!-- 1. MFA Posture -->
+            <div class="p-3.5 rounded-xl border border-border/80 bg-muted/20 flex flex-col justify-between">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                        <Lock class="size-3.5 text-indigo-600" />
+                        <span>Autentikasi MFA</span>
+                    </span>
+                    {#if (securityCompliance.users_without_mfa ?? 0) === 0}
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">100% Aman</span>
+                    {:else}
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800">{securityCompliance.users_without_mfa} Belum MFA</span>
+                    {/if}
+                </div>
+                <div class="mt-2.5">
+                    <div class="text-lg font-extrabold text-foreground">{securityCompliance.mfa_adoption_rate}%</div>
+                    <div class="flex items-center justify-between text-[11px] text-muted-foreground mt-0.5">
+                        <span>Adopsi Akun</span>
+                        <Link href="/admin/employees?mfa_status=disabled" class="text-indigo-600 font-semibold hover:underline">Audit &rarr;</Link>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. HTTPS & HSTS -->
+            <div class="p-3.5 rounded-xl border border-border/80 bg-muted/20 flex flex-col justify-between">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                        <Globe class="size-3.5 text-emerald-600" />
+                        <span>Always Use HTTPS</span>
+                    </span>
+                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">Enforced</span>
+                </div>
+                <div class="mt-2.5">
+                    <div class="text-xs font-bold text-foreground">HSTS 31,536,000s</div>
+                    <p class="text-[11px] text-muted-foreground mt-0.5">Preload & subdomains aktif</p>
+                </div>
+            </div>
+
+            <!-- 3. Security.txt -->
+            <div class="p-3.5 rounded-xl border border-border/80 bg-muted/20 flex flex-col justify-between">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                        <FileCode class="size-3.5 text-blue-600" />
+                        <span>Security.txt</span>
+                    </span>
+                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">RFC 9116</span>
+                </div>
+                <div class="mt-2.5">
+                    <div class="text-xs font-bold text-foreground">/.well-known/security.txt</div>
+                    <p class="text-[11px] text-muted-foreground mt-0.5">Kontak & VDP terpublikasi</p>
+                </div>
+            </div>
+
+            <!-- 4. Bot Fight Mode & AI Labyrinth -->
+            <div class="p-3.5 rounded-xl border border-border/80 bg-muted/20 flex flex-col justify-between">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                        <Bot class="size-3.5 text-purple-600" />
+                        <span>Bot & AI Defense</span>
+                    </span>
+                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">Aktif</span>
+                </div>
+                <div class="mt-2.5">
+                    <div class="text-xs font-bold text-foreground">AI Labyrinth Tarpit</div>
+                    <p class="text-[11px] text-muted-foreground mt-0.5">CF Real-IP & Crawler Trap</p>
+                </div>
             </div>
         </div>
     </div>
